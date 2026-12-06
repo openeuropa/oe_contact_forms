@@ -78,3 +78,6 @@ contact.form.*.third_party.oe_contact_forms:
       type: string
       label: 'Use Auto-reply field value as mail subject if filled in.'
       translatable: true
+    message_helptext:
+      type: label
+      label: 'Message field helptext'

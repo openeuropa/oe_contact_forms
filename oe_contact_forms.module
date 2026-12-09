@@ -16,6 +16,7 @@ use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Render\Element;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\contact\ContactFormInterface;
 use Drupal\contact\Entity\ContactForm;
@@ -44,6 +45,15 @@ function oe_contact_forms_form_alter(&$form, FormStateInterface $form_state, $fo
         $form['message']['widget'][0]['value']['#attributes']['class'][] = 'maxlength';
         $form['message']['widget'][0]['value']['#attributes']['data-maxlength'] = OE_CONTACT_FORMS_MESSAGE_MAX_LENGTH;
         $form['#attached']['library'][] = 'maxlength/maxlength';
+      }
+    }
+  }
+
+  // Allow the same length for the Message field helptext translation.
+  if (in_array($form_id, ['config_translation_add_form', 'config_translation_edit_form'], TRUE) && isset($form['config_names'])) {
+    foreach (Element::children($form['config_names']) as $name) {
+      if (isset($form['config_names'][$name]['third_party_settings']['oe_contact_forms']['message_helptext']['translation'])) {
+        $form['config_names'][$name]['third_party_settings']['oe_contact_forms']['message_helptext']['translation']['#maxlength'] = 255;
       }
     }
   }
@@ -107,12 +117,23 @@ function oe_contact_forms_form_contact_form_form_alter(&$form, FormStateInterfac
   // Insert new element after 'redirect' field and before 'reply' field.
   foreach ($form as $key => &$value) {
     if (is_array($value) && !str_starts_with($key, '#')) {
-      $value['#weight'] = -2;
-      if ($key == 'redirect') {
+      $value['#weight'] = -4;
+      if ($key == 'message') {
         break;
       }
     }
   }
+  $form['redirect']['#weight'] = -2;
+
+  // Add the Message field helptext below the 'message' field.
+  $form['message_helptext'] = [
+    '#type' => 'textfield',
+    '#title' => t('Message field helptext'),
+    '#description' => t('Text displayed directly below the Message field in the contact form.'),
+    '#default_value' => $form_object->getEntity()->getThirdPartySetting('oe_contact_forms', 'message_helptext', ''),
+    '#maxlength' => 255,
+    '#weight' => -3,
+  ];
 
   /** @var \Drupal\contact\ContactFormInterface $contact_form */
   $contact_form = $form_object->getEntity();
@@ -544,6 +565,7 @@ function _oe_contact_forms_contact_form_builder($entity_type, ContactFormInterfa
   }
 
   $contact_form->setThirdPartySetting('oe_contact_forms', 'auto_reply_subject', $form_state->getValue('auto_reply_subject'));
+  $contact_form->setThirdPartySetting('oe_contact_forms', 'message_helptext', trim((string) $form_state->getValue('message_helptext')));
 
   $contact_form->setThirdPartySetting('oe_contact_forms', 'is_corporate_form', $is_corporate_form);
 
@@ -661,6 +683,12 @@ function oe_contact_forms_form_contact_message_form_alter(&$form, FormStateInter
   $contact_message = $form_object->getEntity();
   /** @var \Drupal\contact\Entity\ContactForm $contact_form */
   $contact_form = ContactForm::load($contact_message->bundle());
+
+  // Display the configured help text below the Message field.
+  $message_helptext = (string) $contact_form->getThirdPartySetting('oe_contact_forms', 'message_helptext', '');
+  if ($message_helptext !== '' && isset($form['message']['widget'][0]['value'])) {
+    $form['message']['widget'][0]['value']['#description'] = $message_helptext;
+  }
 
   // We only want corporate fields on corporate forms.
   if (!$contact_form->getThirdPartySetting('oe_contact_forms', 'is_corporate_form', FALSE)) {

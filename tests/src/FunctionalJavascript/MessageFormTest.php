@@ -144,6 +144,7 @@ class MessageFormTest extends WebDriverTestBase {
     ];
     $contact_form->setThirdPartySetting('oe_contact_forms', 'topics', $topics);
     $contact_form->setThirdPartySetting('oe_contact_forms', 'expose_as_block', TRUE);
+    $contact_form->setThirdPartySetting('oe_contact_forms', 'message_helptext', 'Message help text');
     $contact_form->save();
 
     // Place the corporate block with the contact form.
@@ -157,6 +158,9 @@ class MessageFormTest extends WebDriverTestBase {
 
     // Now visit the front page.
     $this->drupalGet('<front>');
+
+    // Assert the message help text is displayed below the Message field.
+    $assert->elementTextContains('css', '.form-item-message-0-value', 'Message help text');
 
     // Assert first name and last name fields are visible.
     $assert->fieldExists('First name');
@@ -418,10 +422,13 @@ class MessageFormTest extends WebDriverTestBase {
     $this->assertEquals($expected_languages, $options);
 
     $contact_form->setThirdPartySetting('oe_contact_forms', 'auto_reply_subject', 'Test auto reply subject');
+    $contact_form->setThirdPartySetting('oe_contact_forms', 'message_helptext', '');
     $contact_form->save();
 
     // Try to submit the form again, assuming it is cached already.
     $this->drupalGet('<front>');
+    // Assert the message help text is no longer displayed.
+    $assert->pageTextNotContains('Message help text');
     $page->fillField('First name', 'another');
     $page->fillField('Last name', 'user');
     $page->fillField('mail', 'user@example.com');
@@ -457,10 +464,14 @@ class MessageFormTest extends WebDriverTestBase {
     $contact_form->setRecipients(['test@test.com']);
     $contact_form->setReply('this is a autoreply');
     $contact_form->setThirdPartySetting('oe_contact_forms', 'is_corporate_form', FALSE);
+    $contact_form->setThirdPartySetting('oe_contact_forms', 'message_helptext', 'Default form message help text');
     $contact_form->save();
 
     // Access canonical url.
     $this->drupalGet('contact/' . $contact_form_id);
+
+    // Assert the message help text is displayed below the Message field.
+    $assert->elementTextContains('css', '.form-item-message-0-value', 'Default form message help text');
 
     // Submit the form.
     $page->fillField('name', 'tester');

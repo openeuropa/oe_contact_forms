@@ -224,6 +224,7 @@ class CorporateContactFormTest extends WebDriverTestBase {
 
     // Add contact required values.
     $this->fillCoreContactFields();
+    $page->fillField('Message field helptext', 'Message help text');
 
     // Test topic ajax.
     $this->assertTopicAjax();
@@ -238,6 +239,8 @@ class CorporateContactFormTest extends WebDriverTestBase {
     $is_corporate_form = $page->findField('is_corporate_form');
     $this->assertNotEmpty($is_corporate_form);
     $this->assertTrue($is_corporate_form->isChecked());
+    $assert->fieldValueEquals('Message field helptext', 'Message help text');
+    $this->assertEquals('Message help text', ContactForm::load('oe_corporate_form')->getThirdPartySetting('oe_contact_forms', 'message_helptext'));
 
     // Assert contact_storage_disabled_form_message is hidden.
     $disabled_message = $page->findField('contact_storage_disabled_form_message');
